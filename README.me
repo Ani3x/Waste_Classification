@@ -5,9 +5,37 @@ Projekt ma na celu rozpoznawanie ze zdjęcia typu odpadu. Jest 6 klas: "cardboar
 Z racji na zakaz używania w pełni gotowych rozwiązań użyłem podejścia ekstrakcji cech z obrazu, takich jak kolor, intensywność kolorów, kształt, wypełnienie obrazu itd. Na wejściu do sieci mamy więc tylko te cechy, nie wrzucamy tam obrazów ani ich cząstkowych pikseli, co sprawia że proces uczenia jest ekspresowy. Reszta to już eksperymentacja: jakie cechy wyciągnąć i jaki "kształt" ma mieć sieć neuronowa.
 
 ## Uruchomienie
-Wszystkie biblioteki są w pliku `requirements.txt`.
+W katalogu projektu zainstaluj zależności klasyfikatora poleceniem `python -m pip install -r requirements.txt`, używając Pythona ze swojego środowiska. Model korzysta z PyTorch.
+
+### Eksperymenty
+
+`python eksperymenty.py` trenuje bazową architekturę od zera oraz siedem modyfikacji. Każda korzysta z tych samych obrazów, kolejności minibatchy i ustawień treningu (60 epok, batch 4, Adam, lr 0.001, seed 42).
+
+| Wariant | Badana zmiana |
+| --- | --- |
+| bazowy | 63 cechy, warstwy ukryte 64, 128, 64, 16 |
+| szerszy_50 | Warstwy ukryte 96, 192, 96, 24 |
+| standaryzacja | Odjęcie średniej i podzielenie przez odchylenie każdej cechy wyliczone na train. Dla stałej cechy dzielnik wynosi 1. |
+| bez_zwartosci | Usunięcie współczynnika zwartości konturu |
+| bez_proporcji | Usunięcie stosunku szerokości do wysokości prostokąta otaczającego kontur |
+| bez_tekstury_lbp | Usunięcie całego 10-elementowego histogramu tekstury LBP |
+| standaryzacja_hog | 63 dotychczasowe cechy i 36 cech HOG, następnie standaryzacja wszystkich 99 wejść na podstawie train |
+| standaryzacja_hog_szerszy_50 | Te same 99 standaryzowanych wejść i warstwy ukryte 96, 192, 96, 24 |
+
+HOG opisuje kierunki lokalnych zmian jasności. Dla obrazu w skali szarości zmniejszonego do 64 × 64 pikseli liczymy po 9 wartości w każdej z czterech ćwiartek. Porównanie `standaryzacja_hog` z `standaryzacja` mierzy efekt dodania tych cech. Porównanie dwóch wariantów HOG mierzy efekt poszerzenia sieci przy tych samych wejściach.
+
+Przykład krótkiego uruchomienia z wybranymi wariantami:
+
+```powershell
+python eksperymenty.py --epoki 2 --warianty szerszy_50 bez_zwartosci
+```
+
+Każde uruchomienie tworzy osobny katalog w `wyniki_eksperymentow`. Plik `porownanie.csv` zawiera skuteczność na `valid` po ostatniej epoce i różnicę w punktach procentowych względem bazy z tego przebiegu. Zbiór `test` pozostaje do końcowej oceny wybranego modelu. Aby zbadać wpływ losowania, powtórz polecenie z inną wartością `--seed`.
+
+Każdy eksperymentalny plik `.pth` zawiera wagi, nazwę wariantu, kolejność klas, indeksy cech oraz parametry skalowania. Przy predykcji wywołaj `extract_features(sciezka, z_hog=checkpoint.get("z_hog", False))`, wybierz zapisane indeksy i zastosuj `(x - srednia) / skala` przed podaniem wejścia do modelu utworzonego przez `zbuduj_model`.
 
 ### Pliki:
+- **krzywe_uczenia.py** – generuje krzywe dla siedmiu wariantów eksperymentalnych. Gotowe pliki PNG i historie CSV są w `wyniki_eksperymentow/krzywe_uczenia/`. Każdy wykres pokazuje stratę i skuteczność na pełnych zbiorach treningowym i walidacyjnym po każdej z 60 epok. Aby powtórzyć trening i odświeżyć te pliki, odkomentuj dwie ostatnie linie skryptu i wykonaj `python krzywe_uczenia.py`.
 - **main.py** – trenowanie modelu i zapis `waste_model.pth`
 - **model.py** – architektura sieci
 - **przerabianko.py** – ekstrakcja cech

@@ -3,10 +3,10 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from skimage.feature import local_binary_pattern
+from skimage.feature import hog, local_binary_pattern
 
 
-def extract_features(image_path):
+def extract_features(image_path, z_hog=False):
 
     img = cv2.imread(image_path)
     
@@ -63,6 +63,13 @@ def extract_features(image_path):
     std_color,
     hist,  # LBP
     [compactness, aspect_ratio]])
+
+    if z_hog:
+        miniatura = cv2.resize(gray, (64, 64), interpolation=cv2.INTER_AREA)
+        # Cztery ćwiartki obrazu, każda opisana przez 9 kierunków gradientu.
+        kierunki = hog(miniatura, orientations=9, pixels_per_cell=(32, 32),
+                       cells_per_block=(2, 2), block_norm="L2-Hys")
+        features = np.concatenate([features, kierunki])
 
     return torch.tensor(features, dtype=torch.float32)
 
