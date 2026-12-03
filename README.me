@@ -35,6 +35,7 @@ Każde uruchomienie tworzy osobny katalog w `wyniki_eksperymentow`. Plik `porown
 Każdy eksperymentalny plik `.pth` zawiera wagi, nazwę wariantu, kolejność klas, indeksy cech oraz parametry skalowania. Przy predykcji wywołaj `extract_features(sciezka, z_hog=checkpoint.get("z_hog", False))`, wybierz zapisane indeksy i zastosuj `(x - srednia) / skala` przed podaniem wejścia do modelu utworzonego przez `zbuduj_model`.
 
 ### Pliki:
+- **model_mutant.py** – polecenie `python model_mutant.py` trenuje wariant 1 MB z warstwami ukrytymi 228, 456, 228 i 114. Polecenie `python model_mutant.py --rozmiar-mb 3` trenuje wariant 3 MB z warstwami 400, 800, 400 i 200. Oba korzystają z tych samych 63 standaryzowanych cech i 60 epok. Wagi i wynik walidacji trafiają odpowiednio do `wyniki_eksperymentow/model_mutant/` i `wyniki_eksperymentow/model_mutant_3mb/`.
 - **krzywe_uczenia.py** – generuje krzywe dla siedmiu wariantów eksperymentalnych. Gotowe pliki PNG i historie CSV są w `wyniki_eksperymentow/krzywe_uczenia/`. Każdy wykres pokazuje stratę i skuteczność na pełnych zbiorach treningowym i walidacyjnym po każdej z 60 epok. Aby powtórzyć trening i odświeżyć te pliki, odkomentuj dwie ostatnie linie skryptu i wykonaj `python krzywe_uczenia.py`.
 - **main.py** – trenowanie modelu i zapis `waste_model.pth`
 - **model.py** – architektura sieci

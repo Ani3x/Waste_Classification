@@ -42,12 +42,19 @@ def wczytaj_cechy(folder, klasy, z_hog=False):
 
 
 def zbuduj_model(wariant, wejscia, liczba_klas):
-    if wariant in ("szerszy_50", "standaryzacja_hog_szerszy_50"):
+    szerokosci = {
+        "szerszy_50": (96, 192, 96, 24),
+        "standaryzacja_hog_szerszy_50": (96, 192, 96, 24),
+        "model_mutant": (228, 456, 228, 114),
+        "model_mutant_3mb": (400, 800, 400, 200),
+    }
+    if wariant in szerokosci:
+        a, b, c, d = szerokosci[wariant]
         return nn.Sequential(
-            nn.Linear(wejscia, 96), nn.ReLU(), nn.Dropout(0.2),
-            nn.Linear(96, 192), nn.ReLU(),
-            nn.Linear(192, 96), nn.Dropout(0.2), nn.ReLU(),
-            nn.Linear(96, 24), nn.ReLU(), nn.Linear(24, liczba_klas),
+            nn.Linear(wejscia, a), nn.ReLU(), nn.Dropout(0.2),
+            nn.Linear(a, b), nn.ReLU(),
+            nn.Linear(b, c), nn.Dropout(0.2), nn.ReLU(),
+            nn.Linear(c, d), nn.ReLU(), nn.Linear(d, liczba_klas),
         )
     return WasteNet(wejscia, liczba_klas)
 
@@ -59,7 +66,7 @@ def przeprowadz(wariant, train, valid, klasy, epoki, seed, folder=None, historia
     x_valid, y_valid = valid[0][:, indeksy], valid[1]
     srednia = torch.zeros(len(indeksy))
     skala = torch.ones(len(indeksy))
-    if wariant == "standaryzacja" or wariant in WARIANTY_HOG:
+    if wariant in ("standaryzacja", "model_mutant", "model_mutant_3mb", *WARIANTY_HOG):
         srednia = x_train.mean(dim=0)
         odchylenie = x_train.std(dim=0, unbiased=False)
         skala = torch.where(odchylenie > 0, odchylenie, skala)
